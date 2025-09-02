@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jarvis Space Chat</title>
+  <style>
+    :root {
+      --primary: #6a11cb;
+      --jarvis: #00c6ff;
+      --dark: #0c0b1d;
+      --darker: #070616;
+      --light: #e6f7ff;
+      --grey: #1a1a2e;
+      --radius: 20px;
+      --shadow: 0 4px 30px rgba(0, 198, 255, 0.3);
+      --glow: 0 0 15px rgba(0, 198, 255, 0.7);
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Orbitron', 'Segoe UI', sans-serif;
+    }
+    
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap');
+    
+    body {
+      background: linear-gradient(135deg, var(--darker), var(--dark));
+      color: var(--light);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow: hidden;
+      position: relative;
+    }
+    
+    /* Galaxy Background */
+    .galaxy-bg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      overflow: hidden;
+    }
+    
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle var(--duration, 5s) infinite ease-in-out;
+    }
+    
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.2; transform: scale(0.5); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+    
+    .nebula {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(50px);
+      opacity: 0.3;
+      animation: drift 60s infinite linear;
+    }
+    
+    @keyframes drift {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      100% { transform: translate(100px, 100px) rotate(360deg); }
+    }
+    
+    .chat-container {
+      width: 100%;
+      max-width: 600px;
+      min-height: 90vh;
+      max-height: 90vh;
+      background: rgba(10, 10, 30, 0.6);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(0, 198, 255, 0.2);
+      position: relative;
+      z-index: 10;
+    }
+    
+    .chat-header {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 20px;
+      text-align: center;
+      border-bottom: 1px solid rgba(0, 198, 255, 0.2);
+      position: relative;
+    }
+    
+    .chat-header h1 {
+      font-size: 2.2rem;
+      background: linear-gradient(90deg, var(--jarvis), #ffffff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-shadow: var(--glow);
+      animation: pulseText 3s infinite;
+    }
+    
+    @keyframes pulseText {
+      0%, 100% { text-shadow: 0 0 10px rgba(0, 198, 255, 0.7); }
+      50% { text-shadow: 0 0 20px rgba(0, 198, 255, 1), 0 0 30px rgba(0, 198, 255, 0.5); }
+    }
+    
+    .chat-header::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 200px;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--jarvis), transparent);
+    }
+    
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      scroll-behavior: smooth;
+      word-break: break-word;
+    }
+    
+    /* Custom scrollbar */
+    .chat-messages::-webkit-scrollbar {
+      width: 8px;
+    }
+    
+    .chat-messages::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 10px;
+    }
+    
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: var(--jarvis);
+      border-radius: 10px;
+      box-shadow: 0 0 5px rgba(0, 198, 255, 0.5);
+    }
+    
+    .message {
+      max-width: 85%;
+      padding: 15px 20px;
+      border-radius: var(--radius);
+      position: relative;
+      line-height: 1.6;
+      animation: fadeIn 0.5s ease-out;
+      box-shadow: var(--shadow);
+      overflow-wrap: break-word;
+      word-break: break-word;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow: visible;
+    }
+    
+    .user-message {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--primary), #2575fc);
+      border-bottom-right-radius: 5px;
+      color: white;
+    }
+    
+    .jarvis-message {
+      align-self: flex-start;
+      background: rgba(26, 26, 46, 0.7);
+      border-bottom-left-radius: 5px;
+      border-left: 3px solid var(--jarvis);
+    }
+    
+    .jarvis-message::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(0, 198, 255, 0.1), transparent);
+      animation: scan 3s infinite linear;
+    }
+    
+    @keyframes scan {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    
+    .typing-indicator {
+      align-self: flex-start;
+      background: rgba(26, 26, 46, 0.7);
+      padding: 15px 20px;
+      border-radius: var(--radius);
+      border-bottom-left-radius: 5px;
+      display: inline-flex;
+      width: auto;
+      border-left: 3px solid var(--jarvis);
+      box-shadow: var(--shadow);
+    }
+    
+    .typing-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--jarvis);
+      border-radius: 50%;
+      margin: 0 5px;
+      animation: pulseDot 1.5s infinite;
+      box-shadow: 0 0 10px var(--jarvis);
+    }
+    
+    .typing-dot:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    
+    .typing-dot:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+    
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(0.8); opacity: 0.7; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+    
+    .chat-input {
+      display: flex;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.4);
+      border-top: 1px solid rgba(0, 198, 255, 0.2);
+      justify-content: center;
+      position: relative;
+    }
+    
+    #mic {
+      background: linear-gradient(135deg, var(--jarvis), #0077ff);
+      border: none;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      z-index: 10;
+    }
+    
+    #mic::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    
+    #mic:hover::before {
+      opacity: 0.3;
+    }
+    
+    #mic:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 25px rgba(0, 198, 255, 0.7);
+    }
+    
+    #mic.listening {
+      background: linear-gradient(135deg, #00e676, #00c853);
+      animation: pulseMic 1.5s infinite;
+    }
+    
+    @keyframes pulseMic {
+      0%, 100% { 
+        box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7), 
+                    0 0 0 10px rgba(0, 230, 118, 0.4),
+                    0 0 0 20px rgba(0, 230, 118, 0.1); 
+        transform: scale(1); 
+      }
+      50% { 
+        box-shadow: 0 0 0 10px rgba(0, 230, 118, 0.4),
+                    0 0 0 20px rgba(0, 230, 118, 0.1),
+                    0 0 0 30px rgba(0, 230, 118, 0); 
+        transform: scale(1.05); 
+      }
+    }
+    
+    #mic svg {
+      width: 30px;
+      height: 30px;
+      fill: white;
+      z-index: 2;
+    }
+    
+    /* Microphone mode indicator */
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+    
+    #stopBtn {
+      background: rgba(255, 50, 50, 0.7);
+      border: none;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+      z-index: 10;
+    }
+    
+    #stopBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    #stopBtn:not(:disabled):hover {
+      background: rgba(255, 0, 0, 0.9);
+      transform: scale(1.05);
+      box-shadow: 0 0 25px rgba(255, 0, 0, 0.5);
+    }
+    
+    #stopBtn svg {
+      width: 30px;
+      height: 30px;
+      fill: white;
+      z-index: 2;
+    }
+    
+    #scrollBottomBtn {
+      background: rgba(0, 0, 0, 0.4);
+      border: none;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: var(--shadow);
+      position: absolute;
+      bottom: 15px;
+      right: 20px;
+      z-index: 100;
+    }
+    
+    #scrollBottomBtn:hover {
+      background: rgba(0, 198, 255, 0.3);
+      transform: scale(1.05);
+    }
+    
+    #scrollBottomBtn svg {
+      width: 24px;
+      height: 24px;
+      fill: var(--jarvis);
+    }
+    
+    @keyframes fadeInOut {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes typewriter {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+    
+    @keyframes blinkCursor {
+      from, to { border-color: transparent; }
+      50% { border-color: var(--jarvis); }
+    }
+    
+    .typewriter-text {
+      display: inline-block;
+      overflow: hidden;
+      border-right: 2px solid var(--jarvis);
+      white-space: nowrap;
+      animation: typewriter 3s steps(40) 1s 1 normal both,
+                 blinkCursor 0.75s step-end infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="galaxy-bg" id="galaxy"></div>
+  
+  <div class="chat-container">
+    <div class="chat-header">
+      <h1>JARVIS SPACE CHAT</h1>
+    </div>
+    
+    <div class="chat-messages" id="messages">
+      <div class="message jarvis-message">
+        <span class="typewriter-text">Hello! I'm Jarvis. Ready to explore the cosmos?</span>
+      </div>
+    </div>
+    
+    <div class="chat-input">
+      <div class="button-group">
+        <button id="mic" title="Hold to speak">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+            <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+          </svg>
+        </button>
+        <button id="stopBtn" title="Stop speaking" disabled>
+          <svg viewBox="0 0 24 24">
+            <path d="M6 6h12v12H6z"/>
+          </svg>
+        </button>
+      </div>
+      <button id="scrollBottomBtn" title="Scroll to bottom">
+        <svg viewBox="0 0 24 24">
+          <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // Create galaxy background
+    function createGalaxy() {
+      const galaxy = document.getElementById('galaxy');
+      const starsCount = 200;
+      const nebulaCount = 3;
+      
+      // Create stars
+      for (let i = 0; i < starsCount; i++) {
+        const star = document.createElement('div');
+        star.classList.add('star');
+        const size = Math.random() * 3 + 1;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.top = `${Math.random() * 100}%`;
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.setProperty('--duration', `${Math.random() * 10 + 5}s`);
+        galaxy.appendChild(star);
+      }
+      
+      // Create nebulas
+      for (let i = 0; i < nebulaCount; i++) {
+        const nebula = document.createElement('div');
+        nebula.classList.add('nebula');
+        const size = Math.random() * 300 + 200;
+        nebula.style.width = `${size}px`;
+        nebula.style.height = `${size}px`;
+        nebula.style.top = `${Math.random() * 100}%`;
+        nebula.style.left = `${Math.random() * 100}%`;
+        nebula.style.background = `radial-gradient(circle, 
+          rgba(${Math.random() * 100 + 100}, ${Math.random() * 100}, ${Math.random() * 200 + 55}, 1), 
+          transparent)`;
+        nebula.style.setProperty('--duration', `${Math.random() * 40 + 20}s`);
+        galaxy.appendChild(nebula);
+      }
+    }
+    
+    // Initialize the galaxy
+    createGalaxy();
+    
+    const micBtn = document.getElementById("mic");
+    const messages = document.getElementById("messages");
+    let isSpeaking = false;
+    let currentUtterance = null;
+    let typingTimeout = null;
+    let shouldStop = false;
+
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.continuous = false;
+
+    // Auto-scroll to bottom function
+    function scrollToBottom() {
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    // Scroll to bottom initially
+    scrollToBottom();
+
+    // Mic button interactions - automatic listening mode
+    micBtn.addEventListener("mousedown", startListening);
+    micBtn.addEventListener("touchstart", startListening);
+    micBtn.addEventListener("mouseup", stopListening);
+    micBtn.addEventListener("touchend", stopListening);
+    micBtn.addEventListener("mouseleave", stopListening);
+
+    function startListening() {
+      recognition.start();
+      micBtn.classList.add("listening");
+    }
+
+    function stopListening() {
+      recognition.stop();
+      micBtn.classList.remove("listening");
+    }
+
+    recognition.onresult = async (event) => {
+      const text = event.results[0][0].transcript;
+      addMessage(text, "user");
+      
+      // Show typing indicator
+      const typingIndicator = document.createElement("div");
+      typingIndicator.className = "typing-indicator";
+      typingIndicator.innerHTML = `
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      `;
+      messages.appendChild(typingIndicator);
+      scrollToBottom();
+
+      try {
+        // Send text to server
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+        
+        const data = await response.json();
+        
+        // Remove typing indicator and show response
+        messages.removeChild(typingIndicator);
+        addTypingMessage(data.response, "jarvis");
+      } catch (error) {
+        messages.removeChild(typingIndicator);
+        addMessage("Connection to the cosmos lost. Trying to reconnect...", "jarvis");
+        console.error("Stellar communication error:", error);
+      }
+    };
+
+    recognition.onerror = () => {
+      micBtn.classList.remove("listening");
+      addMessage("Cosmic interference detected. Please try again.", "jarvis");
+    };
+
+    function addMessage(text, sender) {
+      const messageDiv = document.createElement("div");
+      messageDiv.className = `message ${sender}-message`;
+      messageDiv.textContent = text;
+      messages.appendChild(messageDiv);
+      
+      // Auto-scroll only for user messages
+      if (sender === 'user') {
+        scrollToBottom();
+      }
+    }
+    
+    function addTypingMessage(text, sender) {
+      const messageDiv = document.createElement("div");
+      messageDiv.className = `message ${sender}-message`;
+      messages.appendChild(messageDiv);
+      
+      // Auto-scroll for typing indicators
+      scrollToBottom();
+      
+      // Type message with animation
+      typeMessage(messageDiv, text, sender);
+    }
+    
+    function typeMessage(element, text, sender) {
+      let i = 0;
+      const speed = 20; // typing speed in ms
+      const message = text;
+      shouldStop = false;
+      
+      // Enable stop button when speaking starts
+      stopBtn.disabled = false;
+      
+      function type() {
+        if (i < message.length && !shouldStop) {
+          element.textContent = message.substring(0, i+1);
+          i++;
+          
+          // Start TTS when we start typing
+          if (i === 1 && !isSpeaking) {
+            isSpeaking = true;
+            currentUtterance = new SpeechSynthesisUtterance(message);
+            currentUtterance.lang = "en-US";
+            currentUtterance.onend = () => {
+              isSpeaking = false;
+              stopBtn.disabled = true;
+              // Add blinking cursor after typing completes
+              element.innerHTML = element.textContent + '<span class="blinking-cursor">|</span>';
+            };
+            speechSynthesis.speak(currentUtterance);
+          }
+          
+          typingTimeout = setTimeout(type, speed);
+        } else if (shouldStop) {
+          // If stopped, add blinking cursor immediately
+          element.innerHTML = element.textContent + '<span class="blinking-cursor">|</span>';
+          stopBtn.disabled = true;
+        }
+      }
+      
+      type();
+    }
+    
+    function stopSpeech() {
+      if (isSpeaking) {
+        speechSynthesis.cancel();
+        isSpeaking = false;
+      }
+      shouldStop = true;
+      if (typingTimeout) {
+        clearTimeout(typingTimeout);
+      }
+      stopBtn.disabled = true;
+    }
+    // Add scroll-to-bottom button functionality
+    const scrollBottomBtn = document.getElementById('scrollBottomBtn');
+    scrollBottomBtn.addEventListener('click', scrollToBottom);
+    
+    // Add stop button functionality
+    const stopBtn = document.getElementById('stopBtn');
+    stopBtn.addEventListener('click', stopSpeech);
+  </script>
+</body>
+</html>
