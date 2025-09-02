@@ -37,5 +37,5 @@ def chat():
 # Run Flask server
 # ========================
 if __name__ == "__main__":
-    print("Jarvis Web is online! Open your browser at http://0.0.0.0:8500")
-    app.run(host="0.0.0.0", port=8500, debug=True)
+    print("Jarvis Web is online! Open your browser at http://0.0.0.0:5000")
+    app.run(host="0.0.0.0", port=5000, debug=True)
